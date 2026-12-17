@@ -71,13 +71,22 @@ document.addEventListener('DOMContentLoaded', () => {
     const displayPases = document.getElementById('pases-display');
     const inputPases = document.getElementById('pases-input');
     const rsvpInstruction = document.getElementById('rsvp-instruction');
+    const rsvpForm = document.getElementById('rsvpForm');
+    const statusMessage = document.getElementById('confirmacion');
+    const confirmadoCard = document.getElementById('pase-confirmado-card');
 
     const urlParams = new URLSearchParams(window.location.search);
     const invitadoParam = urlParams.get('invitado');
     const pasesParam = urlParams.get('pases');
 
-    if (invitadoParam) {
-        const nombreLimpio = invitadoParam.replace(/_/g, ' ');
+    // Crear un ID limpio para Firebase y localStorage
+    const nombreLimpio = invitadoParam ? invitadoParam.replace(/_/g, ' ').trim() : '';
+    const invitadoId = nombreLimpio
+        ? nombreLimpio.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, '_')
+        : null;
+    const storageKey = invitadoId ? `xv_confirmado_${invitadoId}` : 'xv_confirmado_general';
+
+    if (nombreLimpio) {
         if (txtNombre) {
             txtNombre.value = nombreLimpio;
             txtNombre.readOnly = true;
@@ -88,31 +97,69 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // Calcular render interno del boleto elaborado
+    // Calcular pases desde la URL
     let cantPases = 1;
     if (pasesParam && !isNaN(pasesParam)) {
         cantPases = parseInt(pasesParam);
     }
-    
     if (inputPases) inputPases.value = cantPases;
-    
+
     if (displayPases) {
-        const iconHTML = cantPases === 1 
-            ? `<i class="fa-solid fa-ticket-simple"></i>` 
+        const iconHTML = cantPases === 1
+            ? `<i class="fa-solid fa-ticket-simple"></i>`
             : `<i class="fa-solid fa-tickets-airline"></i>`;
-            
         const textHTML = cantPases === 1
             ? `Válido por: <strong>1 PASE EXCLUSIVO</strong>`
             : `Válido por: <strong>${cantPases} PASES EXCLUSIVOS</strong>`;
-            
         displayPases.querySelector('.ticket-icon').innerHTML = iconHTML;
         displayPases.querySelector('.ticket-text-main').innerHTML = textHTML;
     }
 
-    // === FORMULARIO RSVP E INTEGRACIÓN ===
-    const rsvpForm = document.getElementById('rsvpForm');
-    const statusMessage = document.getElementById('confirmacion');
+    // Función para ocultar el formulario y mostrar solo los datos confirmados
+    function mostrarPaseConfirmado(datos) {
+        if (rsvpForm) rsvpForm.style.display = 'none';
+        if (rsvpInstruction) rsvpInstruction.style.display = 'none';
+        if (!confirmadoCard) return;
 
+        document.getElementById('conf-nombre').textContent = datos.nombre;
+        document.getElementById('conf-telefono').textContent = datos.telefono;
+        document.getElementById('conf-pases').textContent =
+            datos.pases === 1 ? '1 PASE EXCLUSIVO' : `${datos.pases} PASES EXCLUSIVOS`;
+        document.getElementById('conf-folio').textContent = datos.folio || 'REGISTRADO';
+        document.getElementById('conf-mensaje').textContent = datos.mensaje ? `"${datos.mensaje}"` : '';
+
+        confirmadoCard.style.display = 'block';
+    }
+
+    // Verificar si ya confirmó (1. localStorage, 2. Firebase)
+    async function verificarConfirmacionPrevia() {
+        const guardadoLocal = localStorage.getItem(storageKey);
+        if (guardadoLocal) {
+            try {
+                mostrarPaseConfirmado(JSON.parse(guardadoLocal));
+                return;
+            } catch (e) {}
+        }
+
+        if (invitadoId && window.db && window.doc && window.getDoc) {
+            try {
+                const ref = window.doc(window.db, "asistencias", invitadoId);
+                const snap = await window.getDoc(ref);
+                if (snap.exists()) {
+                    const datos = snap.data();
+                    localStorage.setItem(storageKey, JSON.stringify(datos));
+                    mostrarPaseConfirmado(datos);
+                }
+            } catch (err) {
+                console.error("Error verificando confirmación:", err);
+            }
+        }
+    }
+
+    // Esperar un instante para asegurar que firebase-config.js (module) ya cargó
+    setTimeout(verificarConfirmacionPrevia, 300);
+
+    // === ENVÍO DEL FORMULARIO RSVP ===
     if (rsvpForm) {
         rsvpForm.addEventListener('submit', async (e) => {
             e.preventDefault();
@@ -121,7 +168,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const nombre = document.getElementById('nombre').value.trim();
             const telefono = document.getElementById('telefono').value.trim();
             const mensaje = document.getElementById('mensaje').value.trim();
-            const pasesFinales = document.getElementById('pases-input') ? document.getElementById('pases-input').value : "1";
+            const pasesFinales = parseInt(document.getElementById('pases-input')?.value || "1");
 
             if (!nombre || !telefono) {
                 if (statusMessage) {
@@ -131,50 +178,56 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
-            const textoWhatsApp = `🤠 *CONFIRMACIÓN ASISTENCIA - XV JESÚS TADEO* 🤠%0A%0A` +
-                `¡Hola! Confirmo mi asistencia a tu evento de XV años.%0A%0A` +
+            const folio = 'XV-' + Math.random().toString(36).substring(2, 7).toUpperCase();
+            const registro = {
+                nombre,
+                telefono,
+                pases: pasesFinales,
+                mensaje: mensaje || "¡Ahí nos vemos!",
+                folio,
+                fecha: new Date().toISOString()
+            };
+
+            const textoWhatsApp =
+                `🤠 *CONFIRMACIÓN ASISTENCIA - XV JESÚS TADEO* 🤠%0A%0A` +
+                `🔖 *Folio oficial:* ${folio}%0A` +
                 `👤 *Nombre:* ${encodeURIComponent(nombre)}%0A` +
                 `📱 *Teléfono:* ${encodeURIComponent(telefono)}%0A` +
-                `🎫 *Lugares Asegurados:* ${pasesFinales} pases%0A` +
-                `📝 *Mensaje:* ${encodeURIComponent(mensaje || '¡Listo para el zapateado!')}`;
+                `🎫 *Lugares asignados:* ${pasesFinales} pases%0A` +
+                `📝 *Mensaje:* ${encodeURIComponent(registro.mensaje)}`;
 
             const urlWhatsApp = `https://wa.me/528711092087?text=${textoWhatsApp}`;
 
             try {
                 if (statusMessage) {
-                    statusMessage.style.color = '#f4d38a';
+                    statusMessage.style.color = '#8b5a2b';
                     statusMessage.textContent = '⏳ Registrando pase VIP...';
                 }
 
-                if (window.db && window.collection && window.addDoc) {
-                    await window.addDoc(window.collection(window.db, "asistencias"), {
-                        nombre,
-                        telefono,
-                        pases: parseInt(pasesFinales),
-                        mensaje: mensaje || "¡Ahí nos vemos!",
-                        fecha: new Date().toISOString()
-                    });
+                if (window.db) {
+                    if (invitadoId && window.doc && window.setDoc) {
+                        await window.setDoc(window.doc(window.db, "asistencias", invitadoId), registro);
+                    } else if (window.collection && window.addDoc) {
+                        await window.addDoc(window.collection(window.db, "asistencias"), registro);
+                    }
                 }
 
-                if (statusMessage) {
-                    statusMessage.style.color = '#2ecc71';
-                    statusMessage.textContent = '✅ ¡Guardado! Redirigiendo a tu WhatsApp para finalizar...';
-                }
+                // Guardar localmente para que al regresar no salga el formulario
+                localStorage.setItem(storageKey, JSON.stringify(registro));
+
+                // Cambiar de inmediato a la vista de Pase Confirmado
+                mostrarPaseConfirmado(registro);
 
                 setTimeout(() => {
                     window.location.href = urlWhatsApp;
-                    rsvpForm.reset();
                 }, 800);
 
             } catch (error) {
                 console.error("Error Firebase:", error);
-                if (statusMessage) {
-                    statusMessage.style.color = '#2ecc71';
-                    statusMessage.textContent = '✅ Abriendo confirmación por WhatsApp...';
-                }
+                localStorage.setItem(storageKey, JSON.stringify(registro));
+                mostrarPaseConfirmado(registro);
                 setTimeout(() => {
                     window.location.href = urlWhatsApp;
-                    rsvpForm.reset();
                 }, 600);
             }
         });
