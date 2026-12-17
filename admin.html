@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lista de Confirmados - XV Jesús Tadeo</title>
+    <link href="https://fonts.googleapis.com/css2?family=Rye&family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --leather-brown: #3d2314;
+            --sheriff-gold: #8b5a2b;
+            --burnt-orange: #a62626;
+            --parchment-light: #fdf5e6;
+            --parchment-border: #5c2c16;
+            --text-dark: #26140a;
+            --text-light: #f4d38a;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background: #1c120c;
+            color: var(--text-dark);
+            padding: 25px 15px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1050px;
+            margin: 0 auto;
+            background: var(--parchment-light);
+            border: 4px solid var(--parchment-border);
+            outline: 2px dashed var(--sheriff-gold);
+            outline-offset: -8px;
+            border-radius: 10px;
+            padding: 30px 25px;
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.6);
+        }
+
+        h1 {
+            font-family: 'Rye', serif;
+            color: var(--parchment-border);
+            text-align: center;
+            font-size: 2rem;
+            margin-bottom: 5px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            font-size: 0.95rem;
+            margin-bottom: 25px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .stat-card {
+            background: #fbf0d9;
+            border: 2px solid var(--parchment-border);
+            border-radius: 8px;
+            padding: 18px;
+            text-align: center;
+        }
+
+        .stat-card span {
+            display: block;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            font-weight: 700;
+            color: var(--sheriff-gold);
+            letter-spacing: 1px;
+        }
+
+        .stat-card strong {
+            font-family: 'Rye', serif;
+            font-size: 2.2rem;
+            color: var(--burnt-orange);
+            display: block;
+            margin-top: 5px;
+        }
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 20px;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .search-box {
+            flex: 1;
+            min-width: 220px;
+            padding: 10px 14px;
+            border: 2px solid var(--parchment-border);
+            border-radius: 6px;
+            font-family: inherit;
+            font-size: 0.95rem;
+            background: #fff;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, var(--parchment-border), var(--leather-brown));
+            color: var(--text-light);
+            border: 1px solid var(--text-light);
+            padding: 10px 18px;
+            border-radius: 6px;
+            font-weight: 700;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 0.9rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn:hover {
+            opacity: 0.9;
+        }
+
+        .table-wrap {
+            overflow-x: auto;
+            border: 2px solid var(--parchment-border);
+            border-radius: 8px;
+            background: #fff;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 700px;
+        }
+
+        thead {
+            background: var(--parchment-border);
+            color: var(--text-light);
+        }
+
+        th, td {
+            padding: 12px 14px;
+            text-align: left;
+            border-bottom: 1px solid #e6d8c3;
+            font-size: 0.92rem;
+        }
+
+        tbody tr:nth-child(even) {
+            background: #faf4e8;
+        }
+
+        .badge-pases {
+            background: var(--burnt-orange);
+            color: #fff;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-weight: 700;
+            display: inline-block;
+            font-size: 0.85rem;
+        }
+
+        .folio-code {
+            font-family: monospace;
+            font-weight: 700;
+            color: var(--parchment-border);
+        }
+
+        .status {
+            text-align: center;
+            padding: 25px;
+            color: #555;
+            font-weight: 600;
+        }
+
+        @media (max-width: 600px) {
+            h1 { font-size: 1.5rem; }
+            .container { padding: 20px 15px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1><i class="fa-solid fa-hat-cowboy"></i> Lista de Confirmados</h1>
+        <p class="subtitle">XV Años Jesús Tadeo · Control de Asistencia y Pases</p>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <span>Total de Familias / Registros</span>
+                <strong id="total-registros">0</strong>
+            </div>
+            <div class="stat-card">
+                <span>Total de Pases Confirmados</span>
+                <strong id="total-pases">0</strong>
+            </div>
+        </div>
+
+        <div class="controls">
+            <input type="text" id="buscador" class="search-box" placeholder="Buscar por nombre, teléfono o folio...">
+            <div style="display: flex; gap: 10px;">
+                <button class="btn" id="btn-actualizar">
+                    <i class="fa-solid fa-rotate-right"></i> Actualizar
+                </button>
+                <button class="btn" id="btn-exportar">
+                    <i class="fa-solid fa-file-excel"></i> Exportar Excel
+                </button>
+            </div>
+        </div>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Folio</th>
+                        <th>Nombre</th>
+                        <th>Teléfono</th>
+                        <th>Pases</th>
+                        <th>Mensaje</th>
+                        <th>Fecha</th>
+                    </tr>
+                </thead>
+                <tbody id="tabla-body">
+                    <tr>
+                        <td colspan="7" class="status">⏳ Cargando confirmados desde Firebase...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyBHQFaxlQda_4-_OVj0pcYQdR1vZNlsBZE",
+            authDomain: "xv-jesus-tadeo-bf3bb.firebaseapp.com",
+            projectId: "xv-jesus-tadeo-bf3bb",
+            storageBucket: "xv-jesus-tadeo-bf3bb.firebasestorage.app",
+            messagingSenderId: "1006537991777",
+            appId: "1:1006537991777:web:7b710c957b78c355f2ec20",
+            measurementId: "G-D622R1DPD2"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        let todosLosDatos = [];
+
+        const tablaBody = document.getElementById('tabla-body');
+        const totalRegistrosEl = document.getElementById('total-registros');
+        const totalPasesEl = document.getElementById('total-pases');
+        const buscador = document.getElementById('buscador');
+
+        function formatearFecha(iso) {
+            if (!iso) return '-';
+            try {
+                return new Date(iso).toLocaleString('es-MX', {
+                    day: '2-digit', month: '2-digit', year: 'numeric',
+                    hour: '2-digit', minute: '2-digit'
+                });
+            } catch {
+                return iso;
+            }
+        }
+
+        function renderizarTabla(lista) {
+            let sumaPases = 0;
+
+            if (lista.length === 0) {
+                tablaBody.innerHTML = `<tr><td colspan="7" class="status">No hay invitados confirmados todavía.</td></tr>`;
+                totalRegistrosEl.textContent = '0';
+                totalPasesEl.textContent = '0';
+                return;
+            }
+
+            tablaBody.innerHTML = lista.map((item, index) => {
+                const pases = parseInt(item.pases) || 0;
+                sumaPases += pases;
+                return `
+                    <tr>
+                        <td>${index + 1}</td>
+                        <td class="folio-code">${item.folio || 'S/F'}</td>
+                        <td><strong>${item.nombre || ''}</strong></td>
+                        <td>${item.telefono || ''}</td>
+                        <td><span class="badge-pases">${pases}</span></td>
+                        <td>${item.mensaje || ''}</td>
+                        <td>${formatearFecha(item.fecha)}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            totalRegistrosEl.textContent = lista.length;
+            totalPasesEl.textContent = sumaPases;
+        }
+
+        async function cargarConfirmados() {
+            tablaBody.innerHTML = `<tr><td colspan="7" class="status">⏳ Actualizando lista...</td></tr>`;
+            try {
+                const snapshot = await getDocs(collection(db, "asistencias"));
+                todosLosDatos = [];
+                snapshot.forEach((doc) => {
+                    todosLosDatos.push(doc.data());
+                });
+
+                // Ordenar por fecha más reciente primero
+                todosLosDatos.sort((a, b) => new Date(b.fecha || 0) - new Date(a.fecha || 0));
+                renderizarTabla(todosLosDatos);
+            } catch (error) {
+                console.error("Error al leer Firebase:", error);
+                tablaBody.innerHTML = `<tr><td colspan="7" class="status" style="color: #a62626;">❌ Error al cargar datos. Revisa las reglas de Firestore.</td></tr>`;
+            }
+        }
+
+        buscador.addEventListener('input', () => {
+            const texto = buscador.value.toLowerCase().trim();
+            const filtrados = todosLosDatos.filter(item =>
+                (item.nombre || '').toLowerCase().includes(texto) ||
+                (item.telefono || '').toLowerCase().includes(texto) ||
+                (item.folio || '').toLowerCase().includes(texto)
+            );
+            renderizarTabla(filtrados);
+        });
+
+        document.getElementById('btn-actualizar').addEventListener('click', cargarConfirmados);
+
+        document.getElementById('btn-exportar').addEventListener('click', () => {
+            if (todosLosDatos.length === 0) return;
+            const encabezados = ['Folio', 'Nombre', 'Telefono', 'Pases', 'Mensaje', 'Fecha'];
+            const filas = todosLosDatos.map(d => [
+                d.folio || '',
+                `"${(d.nombre || '').replace(/"/g, '""')}"`,
+                `"${(d.telefono || '').replace(/"/g, '""')}"`,
+                d.pases || 0,
+                `"${(d.mensaje || '').replace(/"/g, '""')}"`,
+                `"${formatearFecha(d.fecha)}"`
+            ].join(','));
+
+            const csv = '\uFEFF' + [encabezados.join(','), ...filas].join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'confirmados_xv_jesus_tadeo.csv';
+            a.click();
+            URL.revokeObjectURL(url);
+        });
+
+        cargarConfirmados();
+    </script>
+</body>
+</html>
