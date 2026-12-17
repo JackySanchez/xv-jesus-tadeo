@@ -1,32 +1,24 @@
-// Firebase SDK
-import { initializeApp } from "https://www.gstatic.com/firebasejs/11.9.1/firebase-app.js";
-
-import {
-  getFirestore,
-  collection,
-  addDoc,
-  getDocs,
-  query,
-  orderBy
-} from "https://www.gstatic.com/firebasejs/11.9.1/firebase-firestore.js";
+// firebase-config.js
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, collection, addDoc, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
-  apiKey: "AIzaSyBs8qgdsleFQJkGZeXT3gZ2IE7AMzniN7w",
-  authDomain: "xv-jesus-tadeo.firebaseapp.com",
-  projectId: "xv-jesus-tadeo",
-  storageBucket: "xv-jesus-tadeo.firebasestorage.app",
-  messagingSenderId: "464150999270",
-  appId: "1:464150999270:web:00bd3ccaf3576241b08b27",
-  measurementId: "G-LX9L1SDYHS"
+  apiKey: "AIzaSyBHQFaxlQda_4-_OVj0pcYQdR1vZNlsBZE",
+  authDomain: "xv-jesus-tadeo-bf3bb.firebaseapp.com",
+  projectId: "xv-jesus-tadeo-bf3bb",
+  storageBucket: "xv-jesus-tadeo-bf3bb.firebasestorage.app",
+  messagingSenderId: "1006537991777",
+  appId: "1:1006537991777:web:7b710c957b78c355f2ec20",
+  measurementId: "G-D622R1DPD2"
 };
 
 const app = initializeApp(firebaseConfig);
-
 const db = getFirestore(app);
 
+// Exponemos las funciones para que app.js pueda guardar y consultar
 window.db = db;
 window.collection = collection;
 window.addDoc = addDoc;
-window.getDocs = getDocs;
-window.query = query;
-window.orderBy = orderBy;
+window.doc = doc;
+window.getDoc = getDoc;
+window.setDoc = setDoc;
